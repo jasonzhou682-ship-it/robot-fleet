@@ -1,0 +1,58 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fa;color:#182b43;font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif}
+header{background:#132842;color:white}
+nav,main{width:min(1220px,94%);margin:auto}
+nav,.line,.car,.row{display:flex;align-items:center;gap:12px}
+nav{height:60px;gap:30px}
+nav b{font-size:20px}
+i{font-style:normal;color:#55e0cc;font-size:26px;vertical-align:-2px}
+nav strong{border-bottom:3px solid #53e0ce;line-height:57px}
+nav span{color:#79ebdb;background:#214257;padding:3px 10px;border-radius:6px}
+nav small{margin-left:auto;color:#c3d2e4}
+h1,h2{margin:0 auto 0 0;font-size:17px}
+h1{font-size:25px;margin-block:18px}
+small,footer{font-size:13px;color:#586c82}
+button{font:inherit;font-weight:500;color:#294260;background:white;border:1px solid #ced9e6;padding:7px 14px;border-radius:7px;cursor:pointer}
+button:hover,button.active{background:#eaf3ff;border-color:#4384db;color:#115ebf}
+button:disabled{opacity:.5;cursor:wait}
+.primary{background:#1766d7;color:white;border-color:#1766d7}
+section,#metrics{background:white;border:1px solid #dde5ef;border-radius:13px;padding:17px 20px;margin-bottom:14px;box-shadow:0 2px 4px #16396505}
+#metrics{display:grid;grid-template-columns:repeat(5,1fr);padding:13px 0}
+#metrics div{text-align:center;color:#54677c;border-right:1px solid #e4eaf1}
+#metrics div:last-child{border:0}
+#metrics b{margin-left:16px;font-size:24px;vertical-align:middle;color:#142f50}
+#metrics div:first-child b,.good{color:#008275}
+#metrics div:nth-child(4) b,.warn{color:#b45510}
+.bar{padding-block:12px}
+.bar span{margin-right:auto;padding:6px 16px;background:#f2f6fc;border-radius:6px}
+.grid{display:grid;grid-template-columns:1.22fr 1fr;gap:14px}
+#map{background-color:#eff5fb;background-image:linear-gradient(#dfebf6 1px,transparent 1px),linear-gradient(90deg,#dfebf6 1px,transparent 1px);background-size:20px 20px;border-radius:9px;margin-top:14px;padding:10px 0 24px}
+.stations{display:flex;justify-content:space-between;margin:0 7%;font-weight:600;color:#425e7d}
+.track{position:relative;border-top:3px dashed #abc1d8;margin:34px 11% 5px}
+.track:before,.track:after,.track em{content:"";position:absolute;top:-9px;border:3px solid #7295be;border-radius:5px;background:white;width:11px;height:11px;box-sizing:content-box;transform:translateX(-50%)}
+.track:after{left:100%}
+.track em{left:50%}
+.track b{position:absolute;top:-15px;z-index:1;background:#1766d7;color:white;padding:3px 9px;border-radius:7px;transform:translateX(-50%);transition:left .9s linear;box-shadow:0 2px 4px #20395133}
+#R002 b{background:#008275}
+.track b.off{background:#92572b!important}
+.car{justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:12px}
+.car b{font-size:16px}
+.controls{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.controls button,#all{font-size:13px;padding:4px 10px}
+#orders{max-height:354px;overflow:auto;margin-top:13px}
+.ticket{width:100%;text-align:left;margin-bottom:8px;padding:12px;display:block}
+.ticket b{font-size:16px}
+.ticket span{float:right}
+.ticket small{display:block;margin-top:6px}
+.progress{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}
+.progress div{border-top:4px solid #dfe7f0;padding-top:3px;color:#586c82;font-size:12px}
+.progress .done{border-color:#00a693}
+.progress .now{border-color:#2673da;color:#1766d7}
+.empty{padding:72px 8px;text-align:center;color:#657b94}
+#events{max-height:245px;overflow:auto;margin-top:10px}
+.row{border-top:1px solid #edf1f6;padding:8px 0;overflow-wrap:anywhere}
+.row code{min-width:125px;color:#43658d}
+#run{margin-left:auto}
+footer{text-align:center;padding-bottom:16px}
+[role=alert]{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);padding:12px;background:#823618;color:white;border-radius:8px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}nav,.line,.row{flex-wrap:wrap;gap:6px}nav strong,#run{display:none}#metrics b{display:block;margin:0}nav{justify-content:space-between}nav small{margin:0}.bar span{font-size:12px}section{padding:12px}h1{font-size:20px}button{padding:6px 9px}#metrics div{font-size:12px}}

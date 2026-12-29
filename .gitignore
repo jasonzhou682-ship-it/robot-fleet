@@ -1,0 +1,21 @@
+**/target/
+.idea/
+*.iml
+*.log
+.vscode/
+.tools/
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.jar
+*.webm
+.DS_Store
+Thumbs.db
+# Local recording helper depends on the private workspace layout.
+/scripts/demo.mjs

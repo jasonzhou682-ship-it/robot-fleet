@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>双车调度台 · Robot Fleet</title>
+<link rel="stylesheet" href="style.css">
+<header><nav><b><i>⇄</i> Robot Fleet</b><strong>调度总览</strong><span>V0　本地模拟</span><small id="sync">正在连接…</small></nav></header>
+<main>
+<div class="line"><h1>双车调度台</h1><button id="export">导出事件 ↓</button><button data-op="reset">重置场景</button></div>
+<div id="metrics"></div>
+<section class="line bar"><strong>新建取送单</strong><span>取货站　<b>A</b>　　 → 　　送货站　<b>B</b></span><button class="primary" data-op="create">＋ 提交任务</button><button id="pause" data-op="pause">暂停新派单</button></section>
+<div class="grid">
+<section><div class="line"><h2>车辆与路线</h2><small>编号优先 · 固定路线</small></div>
+<div id="map"><div class="stations"><span>停车区</span><span>A　取货</span><span>B　送货</span></div>
+<div class="track" id="R001"></div><div class="track" id="R002"></div></div>
+<div id="cars"></div></section>
+<section><div class="line"><h2>任务队列</h2><small>选择任务查看记录</small></div><div id="orders"></div></section>
+</div>
+<section><div class="line"><h2>事件时间线</h2><button id="all">全部事件</button><b id="selected"></b><small id="run"></small></div><div id="events"></div></section>
+<footer>仅模拟逻辑到站与装卸 · 断联时冻结动作，位置为最后记录 · 重启清空数据</footer>
+</main>
+<div role="alert" hidden></div>
+<script src="app.js"></script>
+</html>
