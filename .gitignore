@@ -17,5 +17,7 @@ dist/
 *.webm
 .DS_Store
 Thumbs.db
-# Local recording helper depends on the private workspace layout.
+# Local launchers and recording helper depend on the private workspace layout.
+/jdk21.cmd
+/scripts/project-env.cmd
 /scripts/demo.mjs

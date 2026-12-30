@@ -1,4 +1,4 @@
-name: Backend tests
+name: Dashboard and backend
 on: [push, pull_request]
 permissions:
   contents: read
@@ -14,4 +14,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm --prefix frontend ci --ignore-scripts
       - run: ./backend/mvnw -B -ntp -f backend/pom.xml verify

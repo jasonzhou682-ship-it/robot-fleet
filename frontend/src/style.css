@@ -3,7 +3,12 @@ body{margin:0;background:#f3f6fa;color:#182b43;font:14px/1.5 "Segoe UI","Microso
 header{background:#132842;color:white}
 nav,main{width:min(1220px,94%);margin:auto}
 nav,.line,.car,.row{display:flex;align-items:center;gap:12px}
-nav{height:60px;gap:30px}
+nav{min-height:60px;gap:30px}
+.languages{display:flex;padding:3px;border-radius:8px;background:#243e5a}
+.languages button{background:transparent;border:0;color:#dae7f6;padding:5px 10px;font-size:13px}
+.languages button:hover{color:white;background:#36516d}
+.languages button[aria-pressed=true]{background:#d9faf4;color:#07574f;font-weight:600}
+.languages button:focus-visible{outline:2px solid #53e0ce;outline-offset:2px}
 nav b{font-size:20px}
 i{font-style:normal;color:#55e0cc;font-size:26px;vertical-align:-2px}
 nav strong{border-bottom:3px solid #53e0ce;line-height:57px}
@@ -54,5 +59,16 @@ section,#metrics{background:white;border:1px solid #dde5ef;border-radius:13px;pa
 .row code{min-width:125px;color:#43658d}
 #run{margin-left:auto}
 footer{text-align:center;padding-bottom:16px}
+@media(max-width:650px){
+  nav{padding:8px 0}
+  nav span,nav small{order:1}
+  nav span{flex-basis:48%;font-size:12px}
+  .languages{margin-left:auto}
+  h1{flex-basis:100%;margin:10px 0 0}
+  main>.line{padding-bottom:10px}
+  #metrics div{overflow-wrap:anywhere}
+  html[lang=en] #metrics div:last-child{font-size:11px}
+  .row code{min-width:0}
+}
 [role=alert]{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);padding:12px;background:#823618;color:white;border-radius:8px}
 @media(max-width:900px){.grid{grid-template-columns:1fr}nav,.line,.row{flex-wrap:wrap;gap:6px}nav strong,#run{display:none}#metrics b{display:block;margin:0}nav{justify-content:space-between}nav small{margin:0}.bar span{font-size:12px}section{padding:12px}h1{font-size:20px}button{padding:6px 9px}#metrics div{font-size:12px}}

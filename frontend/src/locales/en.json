@@ -1,0 +1,99 @@
+{
+  "dashboard": {
+    "overview": "Overview",
+    "mode": "V0 · Local simulation",
+    "title": "Fleet dashboard",
+    "export": "Export events ↓",
+    "reset": "Reset",
+    "newOrder": "New order",
+    "route": "Pickup A → Delivery B",
+    "submit": "＋ Submit order",
+    "pause": "Pause dispatch",
+    "resume": "Resume dispatch",
+    "footer": "Simulated travel and cargo handling · Offline robots pause at their last known position · Restarting clears all data"
+  },
+  "robot": {
+    "title": "Robots and routes",
+    "policy": "Lowest ID first · Fixed route",
+    "parking": "Parking",
+    "pickup": "A · Pickup",
+    "delivery": "B · Delivery",
+    "online": "Online",
+    "offline": "Offline",
+    "battery": "Battery",
+    "stopped": "Stopped",
+    "loaded": "Loaded",
+    "empty": "Empty",
+    "assigned": "Assigned",
+    "idle": "Idle",
+    "checking": "Checking",
+    "disconnect": "Disconnect",
+    "reconnect": "Reconnect",
+    "recheck": "Recheck",
+    "conflict": "Reconnect with a load conflict",
+    "arm": "Disconnect after next load"
+  },
+  "order": {
+    "title": "Order queue",
+    "hint": "Select an order to view events",
+    "unassigned": "Unassigned",
+    "confirmed": "Unloading confirmed",
+    "pending": "Awaiting next action",
+    "empty": "No orders yet",
+    "prompt": "Submit an A → B order to start dispatching."
+  },
+  "timeline": {
+    "title": "Event timeline",
+    "all": "All events",
+    "run": "Run",
+    "system": "System"
+  },
+  "sync": {
+    "connecting": "Connecting…",
+    "updated": "Updated",
+    "expired": "Snapshot expired"
+  },
+  "notice": {
+    "lost": "Connection lost. Retrying…",
+    "confirmReset": "Clear all orders and events in this simulation?",
+    "changed": "The simulation changed. Check the latest state and retry.",
+    "failed": "Operation failed. Check the current simulation.",
+    "unknown": "Result unknown. Check the event timeline."
+  },
+  "state": {
+    "QUEUED": "Queued",
+    "RUNNING": "Running",
+    "RECONCILING": "Review",
+    "SUCCEEDED": "Completed"
+  },
+  "action": {
+    "A1": "Go to A",
+    "A2": "Load",
+    "A3": "Go to B",
+    "A4": "Unload"
+  },
+  "event": {
+    "disarm": "Scheduled disconnect cancelled",
+    "reset": "Simulation ready",
+    "create": "Accepted · Pickup A → Delivery B",
+    "pending": "Next action pending",
+    "resume": "Resuming original command",
+    "assign": "Assigned to {robot} by lowest ID",
+    "start": "{action} · Started",
+    "ack": "{action} · Confirmed",
+    "done": "Order completed · Released {robot}",
+    "offline": "{robot} offline",
+    "online": "{robot} back online",
+    "conflict": "Assignment retained · {report}",
+    "match": "Report matched · Steps completed {count} · {load} · {next}"
+  },
+  "reason": {
+    "offline": "Offline · Assignment and progress retained",
+    "conflict": "Conflicting robot report · Recheck required",
+    "paused": "Dispatch paused",
+    "busy": "Both robots busy",
+    "unavailable": "No robot available",
+    "assigned": "{robot} assigned to {task}",
+    "separator": ", "
+  }
+}

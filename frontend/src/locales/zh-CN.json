@@ -1,0 +1,99 @@
+{
+  "dashboard": {
+    "overview": "调度总览",
+    "mode": "V0　本地模拟",
+    "title": "双车调度台",
+    "export": "导出事件 ↓",
+    "reset": "重置场景",
+    "newOrder": "新建取送单",
+    "route": "取货站 A → 送货站 B",
+    "submit": "＋ 提交任务",
+    "pause": "暂停新派单",
+    "resume": "恢复新派单",
+    "footer": "仅模拟逻辑到站与装卸 · 断联时冻结动作，位置为最后记录 · 重启清空数据"
+  },
+  "robot": {
+    "title": "车辆与路线",
+    "policy": "编号优先 · 固定路线",
+    "parking": "停车区",
+    "pickup": "A　取货",
+    "delivery": "B　送货",
+    "online": "在线",
+    "offline": "离线",
+    "battery": "电量",
+    "stopped": "静止",
+    "loaded": "载货",
+    "empty": "空载",
+    "assigned": "已占用",
+    "idle": "空闲",
+    "checking": "核对中",
+    "disconnect": "模拟断联",
+    "reconnect": "恢复连接",
+    "recheck": "重新核对",
+    "conflict": "重连并模拟载荷冲突",
+    "arm": "下次装货后断联"
+  },
+  "order": {
+    "title": "任务队列",
+    "hint": "选择任务查看记录",
+    "unassigned": "未分车",
+    "confirmed": "卸货已确认",
+    "pending": "等待下一动作",
+    "empty": "暂无任务",
+    "prompt": "提交 A → B 取送单即可开始调度"
+  },
+  "timeline": {
+    "title": "事件时间线",
+    "all": "全部事件",
+    "run": "运行编号",
+    "system": "系统"
+  },
+  "sync": {
+    "connecting": "正在连接…",
+    "updated": "更新于",
+    "expired": "快照已过期"
+  },
+  "notice": {
+    "lost": "服务连接中断，正在重试",
+    "confirmReset": "清空本次模拟任务和事件？",
+    "changed": "进度已更新，请核对后重试",
+    "failed": "操作失败，请检查当前场景",
+    "unknown": "请求结果未知，请核对事件"
+  },
+  "state": {
+    "QUEUED": "等待",
+    "RUNNING": "执行中",
+    "RECONCILING": "待核对",
+    "SUCCEEDED": "已完成"
+  },
+  "action": {
+    "A1": "前往 A",
+    "A2": "装货",
+    "A3": "前往 B",
+    "A4": "卸货"
+  },
+  "event": {
+    "disarm": "已撤销断联计划",
+    "reset": "模拟场景就绪",
+    "create": "已受理 · A 取货 → B 送货",
+    "pending": "下一动作未开始",
+    "resume": "接续原命令",
+    "assign": "按编号优先分配给 {robot}",
+    "start": "{action} · 已开始",
+    "ack": "{action} · 成功确认",
+    "done": "任务完成 · 释放 {robot}",
+    "offline": "{robot} 离线",
+    "online": "{robot} 恢复在线",
+    "conflict": "保持绑定 · {report}",
+    "match": "核对一致 · 已完成 {count} 步 · {load} · {next}"
+  },
+  "reason": {
+    "offline": "失联，保留绑定和进度",
+    "conflict": "快照冲突 · 请重新核对",
+    "paused": "已暂停新派单",
+    "busy": "两车均忙",
+    "unavailable": "无可用车辆",
+    "assigned": "{robot} 占用 {task}",
+    "separator": "，"
+  }
+}
