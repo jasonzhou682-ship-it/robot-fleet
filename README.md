@@ -49,4 +49,6 @@ java -jar backend/target/backend-0.1.0.jar
 
 调度职责划分参考 [openTCS 7.5.0](https://github.com/openTCS/opentcs/tree/v7.5.0)。本项目独立运行，未包含 openTCS 源码。
 
-自研代码的开源许可证待定。[Maven Wrapper](https://github.com/apache/maven-wrapper) 启动脚本沿用 [Apache License 2.0](licenses/Apache-2.0.txt)。Windows 版 mvnw.cmd 增加了项目环境初始化。依赖见 [pom.xml](backend/pom.xml)。
+Robot Fleet 自研代码采用 [Apache License 2.0](LICENSE)（SPDX 标识符 `Apache-2.0`）。
+
+[Maven Wrapper](https://github.com/apache/maven-wrapper) 启动脚本沿用 Apache License 2.0。Windows 版 mvnw.cmd 增加了项目环境初始化。第三方依赖遵循各自的许可证，依赖清单见 [pom.xml](backend/pom.xml)。
