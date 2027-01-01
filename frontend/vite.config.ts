@@ -5,6 +5,9 @@ export default defineConfig({
   plugins: [vue()],
   server: {
     host: '127.0.0.1',
-    proxy: { '/api': 'http://127.0.0.1:18270' },
+    proxy: {
+      '/api': process.env.FLEET_API ?? 'http://127.0.0.1:18270',
+      '/ws': { target: process.env.FLEET_API ?? 'http://127.0.0.1:18270', ws: true },
+    },
   },
 })

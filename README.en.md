@@ -6,9 +6,11 @@ What happens when three orders compete for two robots? If a robot disconnects af
 
 ![Both robots are busy and the third order is waiting for a free robot](docs/queue-en.png)
 
-The dashboard opens in English on your first visit. Select **中文** or **English** in the upper right. Your browser remembers your choice for this site. Switching languages preserves running tasks and the selected order. JSON exports keep the original event messages.
+The dashboard opens in Simplified Chinese on your first visit. Select **中文** or **English** in the upper right. Your browser remembers your choice for this site. Switching languages preserves running tasks and the selected order. JSON exports keep the original event messages.
 
 V0 runs on Java 21 and Spring Boot 3.5.5 with a Vue 3 dashboard written in TypeScript. The server listens on localhost and keeps all state in memory. Export events as JSON before resetting or restarting. A timer simulates travel and cargo handling. V0 does not control physical robots, manage right of way or integrate with ROS 2.
+
+Enable [MySQL dispatch](docs/mysql-dispatch.md) or [two Python robots over MQTT](docs/mqtt.md) to open the V1 dashboard at the backend root. It tracks stored orders, robot connectivity, action progress, retries and recoveries. The default profile keeps the V0 in-memory demo separate.
 
 ## Run from source
 
@@ -97,17 +99,19 @@ In the second screenshot, the row **T001 · R001 · D001 / A2 / C003 · Load · 
 
 ### Language settings
 
-The dashboard uses the [Vue I18n Composition API](frontend/src/i18n.ts). Components call `useI18n()` to get `t()` for messages and `d()` for time formatting. English is the default and fallback language. The browser honors the existing `robotFleet.language` preference (`zh-CN` or `en`). If a translation is missing, only that message falls back to English.
+The dashboard uses the [Vue I18n Composition API](frontend/src/i18n.ts). Components call `useI18n()` to get `t()` for messages and `d()` for time formatting. Simplified Chinese is the default and fallback language. The browser honors the existing `robotFleet.language` preference (`zh-CN` or `en`). If a translation is missing, only that message falls back to Chinese.
 
-Define new keys in [English](frontend/src/locales/en.json) and test the feature in English first. Once the module and its wording are stable, add [Chinese](frontend/src/locales/zh-CN.json) and other translations in batches. Keep the same keys and placeholders across translations. For example, `event.ack` uses `{action}` for the translated action name. The [display adapter](frontend/src/fleetText.ts) maps V0 robot states, waiting reasons and events to messages. The API and exported JSON retain their original values.
+Define new keys in [Simplified Chinese](frontend/src/locales/zh-CN.json) and test the feature in Chinese first. Once the module and its wording are stable, add [English](frontend/src/locales/en.json) and other translations in batches. Keep the same keys and placeholders across translations. For example, `event.ack` uses `{action}` for the translated action name. The [display adapter](frontend/src/fleetText.ts) maps V0 robot states, waiting reasons and events to messages. The API and exported JSON retain their original values.
 
 ## Code and API
 
-- [Simulation](backend/src/main/java/dev/robotfleet/execution/Simulation.java) queues orders by creation time. Robot selection, assignment and registration of the first command share one critical section. [Dispatcher](backend/src/main/java/dev/robotfleet/dispatch/Dispatcher.java) selects eligible robots by ID.
-- [VirtualRobot](backend/src/main/java/dev/robotfleet/adapter/VirtualRobot.java) tracks the order, load, position, action progress and current command independently. Each tick lasts one second. Travel to A, loading, travel to B and unloading take 6, 4, 8 and 4 ticks respectively, with one tick between actions. Stations are shared, battery levels stay fixed and the diagram is schematic.
+[Backend packages and entry points](docs/backend-packages.md) (Chinese) covers both the in-memory and persistent modes.
+
+- [Simulation](backend/src/main/java/dev/robotfleet/simulation/Simulation.java) queues orders by creation time. Robot selection, assignment and registration of the first command share one critical section. [Dispatcher](backend/src/main/java/dev/robotfleet/dispatch/Dispatcher.java) selects eligible robots by ID.
+- [VirtualRobot](backend/src/main/java/dev/robotfleet/adapter/virtual/VirtualRobot.java) tracks the order, load, position, action progress and current command independently. Each tick lasts one second. Travel to A, loading, travel to B and unloading take 6, 4, 8 and 4 ticks respectively, with one tick between actions. Stations are shared, battery levels stay fixed and the diagram is schematic.
 - The [dashboard client](frontend/src/useFleet.ts) polls `GET /api/v1/snapshot` every 600 ms. Inspect `/api/v1/robots`, `/api/v1/tasks/T001` and `/api/v1/tasks/T001/events` for details.
 - For JSON writes, include the current snapshot's `run` and `version` and a fresh UUID as `requestId`. Use `POST /api/v1/tasks` for a standard A-to-B order. For `POST /api/v1/simulation/runs`, set `operation` to `pause`, `resume` or `reset`. With a target `robot`, you can also use `arm`, `disarm`, `offline`, `online` or `conflict`. A stale version returns HTTP 409. Refresh and review the state before retrying.
-- Run the [JUnit tests](backend/src/test/java/dev/robotfleet/SimulationTest.java) by replacing `clean verify` with `test` in the build command above.
+- In the public checkout, `verify` checks the build and packaging. Automated test sources are maintained locally.
 
 ## Reference and license
 

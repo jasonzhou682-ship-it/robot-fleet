@@ -5,7 +5,7 @@ import en from './locales/en.json'
 
 const key = 'robotFleet.language'
 type Language = 'zh-CN' | 'en'
-const defaultLanguage: Language = 'en'
+const defaultLanguage: Language = 'zh-CN'
 
 function preference(): Language {
   try {

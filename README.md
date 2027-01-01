@@ -6,9 +6,11 @@
 
 ![两车都在执行任务，第三单等待空闲车辆](docs/queue.jpg)
 
-首次打开默认显示英文。点击右上角的 **中文** 即可切换到中文界面，也可以点击 **English** 切回英文。浏览器会沿用上次的选择。切换时正在执行的任务和选中的订单保持不变。导出的 JSON 保留原始事件文本。
+首次打开默认显示简体中文。点击右上角的 **English** 可切换到英文，点击 **中文** 可切回中文。浏览器会沿用上次的选择。切换时正在执行的任务和选中的订单保持不变。导出的 JSON 保留原始事件文本。
 
 V0 使用 Java 21、Spring Boot 3.5.5 和 Vue 3 + TypeScript 调度台。服务只监听本机，任务和车辆状态保存在内存中。重启或重置会清空数据，可提前导出 JSON。当前用定时器模拟移动与装卸，尚未接入真车、路权控制或 ROS 2。
+
+启用 [MySQL 自动派单](docs/mysql-dispatch.md)或 [MQTT 双车模拟](docs/mqtt.md)后，打开后端首页即可使用 V1 调度台。页面显示持久化任务、设备状态、动作进度、重试次数与恢复记录。未启用 MySQL 时仍提供 V0 内存演示，重置演示不影响数据库。
 
 ## 从源码运行
 
@@ -69,17 +71,19 @@ java -jar backend/target/backend-0.1.0.jar
 
 ### 维护翻译
 
-调度台通过 [Vue I18n 配置](frontend/src/i18n.ts) 使用 Composition API。组件用 `useI18n()` 获取 `t()` 和 `d()`，分别翻译文案和格式化时间。英文是默认和回退语言。浏览器通过 `robotFleet.language` 保存 `zh-CN` 或 `en`。已有的中文偏好继续生效，缺少译文时仅对应文案显示英文。
+调度台通过 [Vue I18n 配置](frontend/src/i18n.ts) 使用 Composition API。组件用 `useI18n()` 获取 `t()` 和 `d()`，分别翻译文案和格式化时间。简体中文是默认和回退语言。浏览器通过 `robotFleet.language` 保存 `zh-CN` 或 `en`。已有的英文偏好继续生效，缺少译文时仅对应文案显示中文。
 
-新增功能先在[英文语言包](frontend/src/locales/en.json)定义语义键并完成英文界面测试。模块功能和英文文案稳定后，按模块分批补齐[中文](frontend/src/locales/zh-CN.json)及其他语言。补译时保持键名和占位符一致。例如 `event.ack` 用 `{action}` 插入当前语言的动作名。[字段转换模块](frontend/src/fleetText.ts) 负责把 V0 后端的车辆状态、等待原因和事件转换成界面文案。
+新增功能先在[中文语言包](frontend/src/locales/zh-CN.json)定义语义键并完成中文界面测试。模块功能和中文文案稳定后，按模块分批补齐[英文](frontend/src/locales/en.json)及其他语言。补译时保持键名和占位符一致。例如 `event.ack` 用 `{action}` 插入当前语言的动作名。[字段转换模块](frontend/src/fleetText.ts) 负责把 V0 后端的车辆状态、等待原因和事件转换成界面文案。
 
 ## 实现入口
 
-- [Simulation](backend/src/main/java/dev/robotfleet/execution/Simulation.java) 在同一临界区完成调度、绑定和首条指令登记。按创建顺序排队，[Dispatcher](backend/src/main/java/dev/robotfleet/dispatch/Dispatcher.java) 按车号择车。
-- [VirtualRobot](backend/src/main/java/dev/robotfleet/adapter/VirtualRobot.java) 独立记录任务、载荷、位置、动作进度和当前命令。每秒推进一次，四步分别为 6、4、8、4 拍，相邻动作隔一拍。站点共享，路线示意不按比例，电量固定。
+[后端包结构与业务入口](docs/backend-packages.md) 按业务模块列出 V0、V1 的接口、应用服务和数据访问类。
+
+- [Simulation](backend/src/main/java/dev/robotfleet/simulation/Simulation.java) 在同一临界区完成调度、绑定和首条指令登记。按创建顺序排队，[Dispatcher](backend/src/main/java/dev/robotfleet/dispatch/Dispatcher.java) 按车号择车。
+- [VirtualRobot](backend/src/main/java/dev/robotfleet/adapter/virtual/VirtualRobot.java) 独立记录任务、载荷、位置、动作进度和当前命令。每秒推进一次，四步分别为 6、4、8、4 拍，相邻动作隔一拍。站点共享，路线示意不按比例，电量固定。
 - [快照轮询模块](frontend/src/useFleet.ts) 每 600 毫秒轮询 `GET /api/v1/snapshot`。可查询 `/api/v1/robots`、`/api/v1/tasks/T001` 和 `/api/v1/tasks/T001/events`。
 - 写入使用 JSON，携带快照的 run、version 和新 UUID requestId。POST /api/v1/tasks 固定创建 A 到 B 的普通单。POST /api/v1/simulation/runs 的 operation 支持 pause、resume、reset，针对 robot 还可用 arm、disarm、offline、online、conflict。版本过期返回 409，刷新核对后再操作。仅供单人本机短时演示，重启或重置清空内存。
-- [JUnit 用例](backend/src/test/java/dev/robotfleet/SimulationTest.java) 可用 `.\backend\mvnw.cmd -f backend/pom.xml test` 重跑。
+- 公开仓库的 `verify` 用于检查构建和打包。自动化测试源码仅在本地维护。
 
 ## 参考与许可
 

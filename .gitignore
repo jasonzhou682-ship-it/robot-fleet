@@ -14,6 +14,8 @@ dist/
 *.p12
 *.jks
 *.jar
+__pycache__/
+*.sqlite3*
 *.webm
 .DS_Store
 Thumbs.db
@@ -21,3 +23,12 @@ Thumbs.db
 /jdk21.cmd
 /scripts/project-env.cmd
 /scripts/demo.mjs
+/scripts/mysql-local.ps1
+/scripts/platform.cmd
+/scripts/platform.ps1
+/scripts/start_all.ps1
+# Test sources stay in the local workspace.
+**/test/
+**/tests/
+/simulator/test_*.py
+/simulator/*_test.py
