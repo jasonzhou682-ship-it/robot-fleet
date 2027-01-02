@@ -1,21 +1,33 @@
 package dev.robotfleet.simulation.web;
 
 import dev.robotfleet.simulation.Simulation;
-import dev.robotfleet.simulation.Simulation.*;
-import org.springframework.web.bind.annotation.*;
+import dev.robotfleet.simulation.Simulation.Event;
+import dev.robotfleet.simulation.Simulation.Input;
+import dev.robotfleet.simulation.Simulation.Snapshot;
+import dev.robotfleet.simulation.Simulation.Ticket;
+import dev.robotfleet.simulation.Simulation.Vehicle;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+
 import java.util.List;
-import static org.springframework.http.HttpStatus.*;
+
+import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 /**
- * V0 的 REST 接口层（统一前缀 {@code /api/v1}）。
+ * V0 内存模拟的 REST 接口层（统一前缀 {@code /api/v1}，由原 {@code Api} 更名并迁入 {@code simulation.web}，路径不变）。
  *
  * <p>职责很薄：把 HTTP 请求转交给单例的 {@link Simulation}，再把 Simulation 生成的
  * 不可变快照或视图对象交给 Spring 序列化成 JSON，本身不保存任何业务状态。
+ * 即使启用了 mysql 持久化模式，这些接口也只读写内存模拟场景，不影响数据库。
  *
  * <p>接口分两类：
  * <ul>
- *   <li>GET 读接口：无副作用，直接读取当前快照。</li>
+ *   <li>GET 读接口：无副作用，直接读取当前内存快照。</li>
  *   <li>POST 写接口：请求体为 {@link Input}，必须携带 {@code run}、{@code version}、
  *       {@code requestId}、{@code operation}；由 Simulation 统一做幂等（同一 requestId 至多生效一次）
  *       和乐观并发校验（version 必须是客户端看到的最新版本）。</li>
@@ -26,12 +38,12 @@ import static org.springframework.http.HttpStatus.*;
 @RestController
 @RequestMapping("/api/v1")
 public class SimulationApi {
-    /** Spring 注入的唯一 Simulation 单例，整个模拟场景的全部状态都在它里面。 */
+    /** Spring 注入的唯一 Simulation 单例，整个内存模拟场景的全部状态都在它里面。 */
     private final Simulation sim;
     /** 由 Spring 构造注入 Simulation 单例。 */
     public SimulationApi(Simulation sim) { this.sim = sim; }
 
-    /** {@code GET /api/v1/snapshot}：返回当前完整快照（运行标识、版本号、暂停标志、车辆、任务、事件）。 */
+    /** {@code GET /api/v1/snapshot}：返回当前完整内存快照（运行标识、版本号、暂停标志、车辆、任务、事件）。 */
     @GetMapping("/snapshot")
     public Snapshot snapshot() { return sim.snapshot(); }
 

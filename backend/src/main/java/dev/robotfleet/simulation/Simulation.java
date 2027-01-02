@@ -4,17 +4,33 @@ import dev.robotfleet.adapter.virtual.VirtualRobot.Report;
 import dev.robotfleet.dispatch.Dispatcher;
 import dev.robotfleet.fleet.Robot;
 import dev.robotfleet.task.Order;
-import dev.robotfleet.task.Order.*;
+import dev.robotfleet.task.Order.Action;
+import dev.robotfleet.task.Order.Command;
+import dev.robotfleet.task.Order.State;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+
 import java.time.Instant;
-import java.util.*;
-import static org.springframework.http.HttpStatus.*;
-import static dev.robotfleet.task.Order.State.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static dev.robotfleet.task.Order.State.QUEUED;
+import static dev.robotfleet.task.Order.State.RECONCILING;
+import static dev.robotfleet.task.Order.State.RUNNING;
+import static dev.robotfleet.task.Order.State.SUCCEEDED;
+import static org.springframework.http.HttpStatus.BAD_REQUEST;
+import static org.springframework.http.HttpStatus.CONFLICT;
 
 /**
- * 模拟场景的核心编排服务（单例），持有整个 V0 模拟的全部运行状态。
+ * 内存模拟场景的核心编排服务（单例），持有整个 V0 模拟的全部运行状态。
+ *
+ * <p>只在内存中运行（{@code SimulationApi} 的 {@code /api/v1/snapshot} 等接口读写它）：
+ * 无论激活什么 Spring Profile 都会创建，但在启用 {@code mysql} 持久化模式时它只服务 V0 内存演示，
+ * 与数据库里的 V1 派单互不影响。
  *
  * <p>它是 HTTP 写入、定时推进和快照读取的唯一入口，承担四件事：
  * <ol>
@@ -54,7 +70,7 @@ public class Simulation {
      * 单台车的界面视图，由 {@link Simulation#view(Robot)} 组装。
      *
      * @param id            车辆编号
-     * @param battery       电量（仅展示）
+     * @param battery       电量（仅展示，也供高电量优先策略的选车使用）
      * @param online        调度端认为是否在线
      * @param cutAfterLoad  是否已设置“下次装货后断联”的故障注入
      * @param task          当前绑定的任务号；空闲时为 null
@@ -78,7 +94,7 @@ public class Simulation {
     public record Ticket(String id, State state, String robot, String assignment, String reason,
                          int completed, Command current) {}
     /**
-     * 某一时刻的完整不可变快照，是所有接口的响应体。
+     * 某一时刻的完整不可变快照，是 V0 接口的响应体。
      *
      * @param run     本次运行标识（reset 时重新生成，旧运行的写请求会被拒绝）
      * @param version 数据版本，等于当前事件总数；也作为乐观锁，客户端写请求需带上所基于的版本
@@ -99,7 +115,7 @@ public class Simulation {
      * @param robot     车辆类操作的目标车辆编号；其他操作为 null
      */
     public record Input(UUID run, int version, UUID requestId, String operation, String robot) {}
-    /** 选车策略与等待原因计算（V0：编号优先）。 */
+    /** 派单器：按构造时指定的策略选车、生成等待原因（内存车队用）；本对象不再更换它。 */
     private final Dispatcher dispatcher;
     /** 全部任务，按创建顺序排列（T001、T002…），也是派单遍历顺序。 */
     private final List<Order> queue = new ArrayList<>();
@@ -107,7 +123,7 @@ public class Simulation {
     private final List<Event> events = new ArrayList<>();
     /** 已成功处理的写请求：requestId → 当时请求内容，用于幂等重放和“同号不同内容”检测。 */
     private final Map<UUID, Input> requests = new HashMap<>();
-    /** 车队（V0 固定两辆模拟车），reset 时重建。 */
+    /** 车队（固定两辆模拟车），reset 时重建。 */
     private List<Robot> fleet;
     /** true 表示暂停新派单：只阻止把排队任务分配给车辆，不影响已在执行的任务推进。 */
     private boolean paused;
@@ -116,9 +132,14 @@ public class Simulation {
     /** commands：命令号（C001…）计数器；assignments：分配号（D001…）计数器。两者都只增不减，reset 时归零。 */
     private int commands, assignments;
 
-    /** 构造时立即建立初始场景：两车就绪并写入 RESET 事件，因此应用启动后即可直接读取快照。 */
+    /** 无参构造（Spring 与测试使用）：按默认的编号优先策略创建派单器，并立即建立初始场景。 */
     public Simulation() { this(Dispatcher.Strategy.ID); }
 
+    /**
+     * 指定选车策略的构造器。
+     *
+     * @param strategy 派单器使用的选车策略（ID 编号优先 / BATTERY 高电量优先）
+     */
     public Simulation(Dispatcher.Strategy strategy) {
         dispatcher = new Dispatcher(strategy);
         reset();
@@ -223,17 +244,16 @@ public class Simulation {
     /**
      * 派单循环：按队列创建顺序遍历所有处于 QUEUED 状态的任务，逐个尝试立即分配车辆。
      *
-     * <p>对有可用车的排队任务依次完成：订单状态置 ASSIGNED、清空原因、记下车辆编号和新的分配号
-     * "D" + 三位序号（全局计数器 assignments 加一）、把车辆绑定到该订单（r.bound = o）、
-     * 记录 ASSIGN 事件，然后立刻调用 {@link #start(Robot)} 开始第一个动作。
-     * 一次 dispatch 最多可连续派走两辆车（每个 QUEUED 任务各选一次车）。
+     * <p>对有可用车的排队任务依次完成：调用 {@code o.assign(...)} 把订单置为 ASSIGNED 并写入车辆编号和
+     * 新的分配号 "D" + 三位序号（全局计数器 assignments 加一）、清空等待原因，把车辆绑定到该订单
+     * （r.bound = o），记录 ASSIGN 事件（消息按策略写“按编号优先/高电量优先分配给…”），然后立刻调用
+     * {@link #start(Robot)} 开始第一个动作。一次 dispatch 最多可连续派走两辆车（每个 QUEUED 任务各选一次车）。
      *
-     * <p>对暂时派不出去的任务：暂停时不选车；否则用 {@link Dispatcher#choose(List)} 选车。
+     * <p>对暂时派不出去的任务：暂停时不选车；否则用 {@link Dispatcher#choose(List)} 按策略选车。
      * 选不到车时生成原因——暂停为“已暂停新派单”，否则用 {@link Dispatcher#waiting(List)}
      * 汇总（如“两车均忙 · R001 占用 T001，R002 占用 T002”）。只有当原因文本与订单上次记录的不同，
-     * 才写入 WAIT 事件，避免每秒 tick 重复写相同日志；订单保持 QUEUED 等待下次派单。
-     *
-     * <p>选车成功时不再评估该任务的等待原因，默认策略是编号优先。
+     * 才写入 WAIT 事件，避免每秒 tick 重复写相同日志；随后用 {@code o.waitForRobot(reason)} 登记原因，
+     * 订单保持 QUEUED 等待下次派单。
      */
     private void dispatch() {
         for (Order o : queue) {
@@ -256,12 +276,13 @@ public class Simulation {
     /**
      * 给一台已绑定订单的车辆下发它的下一个动作命令，并开始执行。
      *
-     * <p>流程：取 r.bound 作为订单 o；生成新命令（命令号 "C" + 三位全局序号，动作取 o.next()，
-     * 即按已完成动作数确定的下一个动作）；由订单登记在途命令，再交给模拟设备并记录 START 事件。
+     * <p>流程：取 r.bound 作为订单 o；调用 {@code o.begin("C" + 三位全局序号)} 生成命令
+     * （动作取 {@code o.next()}，即按已完成动作数确定的下一个动作）并登记为在途命令、把订单置为 RUNNING；
+     * 再把命令交给设备侧 {@code r.device.start(command)} 登记；最后记录 START 事件。
      *
      * <p>设备登记命令后要等后续的 {@link #tick()} 才会逐步推进耗时。
-     * 本方法只在订单当前没有待确认命令（o.current() == null）时调用：新分配后的首次开始、
-     * 上一个动作确认之后，或在线核对一致后补发下一动作。
+     * 本方法只在订单当前没有待确认命令（{@code o.current() == null}）时调用：新分配后的首次开始、
+     * 上一个动作确认之后，或在线核对一致后补发下一动作；如果状态不允许，{@code o.begin()} 会抛异常。
      */
     private void start(Robot r) {
         Order o = r.bound;
@@ -277,14 +298,14 @@ public class Simulation {
      * <p>对每台车（按车队顺序）：
      * <ol>
      *   <li>跳过离线、没有绑定订单、或订单状态不是 RUNNING 的车辆（例如 RECONCILING 冻结的任务不会被推进）。</li>
-     *   <li>如果 o.current() == null（上一个动作已确认，但下一个动作还没下发），调用 {@link #start(Robot)}
+     *   <li>如果 {@code o.current() == null}（上一个动作已确认，但下一个动作还没下发），调用 {@link #start(Robot)}
      *       立即下发下一动作，然后跳过这辆车、进入下一辆——新命令的耗时从 0 开始计，
      *       要等下一轮 tick 才推进，所以两个动作之间至少间隔一个 tick（约 1 秒）。</li>
-     *   <li>调用 {@code r.device.tick()} 让设备走一步；返回 null 表示未完成，忽略等待下一轮。</li>
-     *   <li>设备返回的命令与 o.current() 完全相同，说明当前动作完成：记录 ACK 事件，
-     *       订单 completed 加一，清空 o.current()（下一动作为待下发状态）。</li>
-     *   <li>若刚完成的是 A4（卸货，最后一个动作）：调用 {@code r.device.release()} 让设备清理任务，
-     *       订单置终态 SUCCEEDED，车辆绑定置空释放，记录 DONE 事件。</li>
+     *   <li>调用 {@code r.device.tick()} 让设备走一步，得到刚好完成的命令（未完成或静止时为 null）。</li>
+     *   <li>用 {@code o.acknowledge(result)} 判断并消费这次回报：不是当前待确认命令（包括 result 为 null）
+     *       时返回 false，直接跳过、等待下一轮；确认成功则记录 ACK 事件。</li>
+     *   <li>若完成后订单进入终态 SUCCEEDED（刚完成的是 A4 卸货）：调用 {@code r.device.release()} 让设备清理任务，
+     *       车辆绑定置空释放，记录 DONE 事件。</li>
      *   <li>否则若刚完成的是 A2（装货）且该车打开了 cutAfterLoad 故障注入开关：
      *       关闭开关并调用 {@link #disconnect(Robot)} 模拟“装货后失联”，订单随之变为 RECONCILING
      *       并保留绑定，本轮之后不会再推进它。</li>
@@ -320,8 +341,9 @@ public class Simulation {
     /**
      * 让一台车离线（失联）。
      *
-     * <p>把车辆置为不在线；如果它绑定了订单，则把订单置为 RECONCILING 并写入原因“失联，保留绑定和进度”。
-     * 关键约束：不释放订单绑定、不清空 o.current()、不改 completed、也不调用设备的 release()，
+     * <p>把车辆置为不在线；如果它绑定了订单，则调用 {@code o.freeze("失联，保留绑定和进度")}
+     * 把订单冻结为 RECONCILING 并写入原因。
+     * 关键约束：不释放订单绑定、不清空 {@code o.current()}、不改 completed、也不调用设备的 release()，
      * 设备侧的任务与进度原样保留，作为之后重新上线时核对的基础。
      * 最后记录 OFFLINE 事件（带任务时一并记录当前命令号）。
      *
@@ -351,14 +373,13 @@ public class Simulation {
      *         <li>有绑定订单时读取设备报告。{@code conflict} 操作会额外把报告中的 loaded 取反后
      *             作为本次核对依据——只影响这一次读取使用的副本，设备真实状态不变，
      *             下次读取恢复，用来模拟“设备上报与调度记录不一致”。</li>
-     *         <li>核对四项：任务号相同、已确认动作数相同、载货状态相同（调度端约定 completed >= 2
-     *             即 A1、A2 均已完成时应当载货）、当前执行中的命令相同（都可为 null）。
-     *             任何一项不一致 → 订单置为 RECONCILING、原因写“快照冲突 · 请重新核对”、
-     *             记录 CONFLICT 事件（消息附带设备报告），保持绑定、不改进度、不重新下发命令，
-     *             等待再次执行核对。</li>
-     *         <li>四项全部一致 → 清空原因、订单恢复 RUNNING、记录 MATCH 事件（说明已完成步数、
-     *             载货/空载，以及下一步是“下一动作未开始”还是“接续原命令”）。若 o.current() == null，
-     *             调用 {@link #start(Robot)} 立即下发下一动作；若 o.current() 不为 null，
+     *         <li>调用 {@code o.reconcile(任务号, 已完成数, 载货状态, 在途命令)} 核对四项（任务号、动作进度、
+     *             载荷是否符合进度约定、在途命令）。核对不一致时订单被冻结为 RECONCILING、原因写
+     *             “快照冲突 · 请重新核对”，这里记录 CONFLICT 事件（消息附带设备报告），
+     *             保持绑定、不改进度、不重新下发命令，等待再次执行核对。</li>
+     *         <li>核对一致时清空原因、订单恢复 RUNNING，记录 MATCH 事件（说明已完成步数、
+     *             载货/空载，以及下一步是“下一动作未开始”还是“接续原命令”）。若 {@code o.current() == null}，
+     *             调用 {@link #start(Robot)} 立即下发下一动作；若 {@code o.current()} 不为 null，
      *             设备仍在执行原命令，不重发新命令，由定时器继续推进它。</li>
      *       </ul>
      *   </li>
